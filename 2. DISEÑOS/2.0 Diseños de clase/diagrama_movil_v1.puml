@@ -1,0 +1,244 @@
+@startuml diagrama_movil_v1
+title SGA IronBody | Clases de la app móvil | V1 · Sprints 0 y 1
+!pragma layout smetana
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "Vistas · views/" {
+  class PantallaAforoApp {
+    +build(context: BuildContext): Widget
+  }
+  class PantallaConsentimientoApp {
+    +enModal: bool
+    +build(context: BuildContext): Widget
+  }
+  class ModalSimulacionBLE {
+    +createState(): State<ModalSimulacionBLE>
+  }
+  class "_ModalSimulacionBLEState" as EstadoModal {
+    +rssi: double
+    +build(context: BuildContext): Widget
+  }
+}
+package "Estado de interfaz · viewmodels/" {
+  class SgaViewModel <<Observer>> #DDF2FF {
+    +auth: FirebaseAuth
+    +local: bool
+    +aforo: Aforo?
+    +historial: List<MuestraFranja>
+    +consentimiento: Consentimiento?
+    +permisos: EstadoPermisos
+    +offlineDemo: bool
+    +socio: SocioDemo?
+    -_servicios: ServiciosSGA?
+    -_beacon: AdaptadorBeaconSimulado?
+    +registrar(correo: String, clave: String): Future<void>
+    +entrar(correo: String, clave: String, demo?: SocioDemo): Future<void>
+    +salir(): Future<void>
+    +decidir(estado: EstadoConsentimiento): Future<void>
+    +cambiarPermisos(simulacion?: bool): Future<void>
+    +emitir(puerta: Puerta, rssi: int): Future<void>
+    +modoOffline(activo: bool): Future<void>
+    +simularPermanencia(): Future<void>
+    -_actualizar(): void
+  }
+  class ChangeNotifier <<Flutter>> {
+    +notifyListeners()
+  }
+}
+package "Servicios de aplicación · services/" {
+  class ControlCalculoAforo {
+    +repo: RepositorioSGA
+    +observar(): Stream<Aforo>
+    +historial(limite?: int): Stream<List<MuestraFranja>>
+  }
+  class ControlPresenciaBLE {
+    +repo: RepositorioSGA
+    +buffer: BufferOffline
+    +consentimiento: ControlConsentimientoLOPDP
+    +beacons: FuenteBeaconBLE
+    +membresias: FuenteMembresias
+    +permisosConcedidos: bool
+    +offline: bool
+    +capturar(lectura: LecturaBeacon): Future<String>
+    +modoOffline(activo: bool): Future<void>
+    +actualizarPermisos(concedidos: bool): Future<void>
+    +sincronizar(): Future<void>
+    +reconciliar(simularPermanencia?: bool): Future<String>
+  }
+  class ControlConsentimientoLOPDP {
+    +repo: RepositorioSGA
+    +buffer: BufferOffline
+    +actual: Consentimiento?
+    +cambios: Stream<Consentimiento?>
+    +decidir(estado: EstadoConsentimiento, offline?: bool): Future<void>
+    +sincronizar(): Future<void>
+  }
+  class ControlCuentaCliente {
+    +db: FirebaseFirestore
+    +padron: FuenteEstadoMembresias
+    +activar(usuario: User): Future<void>
+  }
+}
+package "Contratos y adaptadores · adapters/" {
+  interface FuenteBeaconBLE {
+    +escanear(): Stream<LecturaBeacon>
+  }
+  interface FuenteMembresias {
+    +consultarReserva(clienteId: String, instante: DateTime): Future<Reserva?>
+  }
+  interface FuenteEstadoMembresias {
+    +consultarEstado(correo: String): Future<EstadoMembresia?>
+  }
+  class AdaptadorBeaconSimulado <<Adapter>> #DAF4E7 {
+    -_lecturas: StreamController<LecturaBeacon>
+    +emitir(puerta: Puerta, rssi: int, instante?: DateTime): bool
+    +escanear(): Stream<LecturaBeacon>
+    +cerrar(): Future<void>
+  }
+  class AdaptadorRadarIO <<Adapter>> #DAF4E7 {
+    +abrirPuente: Function
+    +uuidEntrada: String
+    +uuidSalida: String
+    +escanear(): Stream<LecturaBeacon>
+  }
+  class AdaptadorMembresiasSimulado <<Adapter>> #DAF4E7 {
+    +clientes: Map<String, Reserva?>
+    +consultarReserva(clienteId: String, instante: DateTime): Future<Reserva?>
+  }
+  class AdaptadorPadronMembresias <<Adapter>> #DAF4E7 {
+    +db: FirebaseFirestore
+    +consultarEstado(correo: String): Future<EstadoMembresia?>
+  }
+  class PermisosProximidad {
+    -{static} _canal: MethodChannel
+    +nativo: bool
+    +consultar(solicitar?: bool): Future<EstadoPermisos>
+    +abrirAjustes(): Future<void>
+  }
+}
+package "Acceso a datos · repositories/" {
+  class RepositorioSGA {
+    +db: FirebaseFirestore
+    +uid: String
+    +reloj: Function
+    +observarConteo(): Stream<Medicion>
+    +observarConfiguracion(): Stream<Configuracion>
+    +observarConsentimiento(): Stream<Consentimiento?>
+    +observarSesion(): Stream<Sesion?>
+    +registrar(evento: Presencia, diferido: bool, ...): Future<String>
+    +decidir(nueva: Consentimiento): Future<Consentimiento>
+    +cerrarPorPermisos(): Future<void>
+  }
+  class BufferOffline {
+    +uid: String
+    +prefs: SharedPreferencesAsync
+    +agregar(evento: Presencia): Future<void>
+    +pendientes(): Future<List<Presencia>>
+    +confirmar(id: String): Future<void>
+    +leerDecisionPendiente(): Future<Consentimiento?>
+    +guardarDecision(decision: Consentimiento): Future<void>
+  }
+}
+package "Entidades · models/" {
+  class Aforo {
+    +cantidad: int
+    +configuracion: Configuracion
+    +actualizadoEn: DateTime?
+    +porcentaje: double
+    +semaforo: Semaforo
+  }
+  class Configuracion {
+    +capacidadMax: int
+    +graciaClaseMin: int
+    +umbralModerado: num
+    +umbralAlerta: num
+    +umbralLleno: num
+    +salidaInferidaHoras: num
+    +inferenciaMs: int
+    +{static} desde(m: Map): Configuracion
+  }
+  class Consentimiento {
+    +estado: EstadoConsentimiento
+    +fechaMs: int
+    +decisionId: String
+    +otorgado: bool
+    +toMap(): Map
+  }
+  class Presencia {
+    +id: String
+    +clienteId: String
+    +periodo: String
+    +tipo: TipoPresencia
+    +fechaMs: int
+    +rssi: int?
+    +reservaInicioMs: int?
+    +reservaFinMs: int?
+    +toMap(): Map
+  }
+  class Sesion {
+    +estado: EstadoSesion
+    +entradaId: String
+    +entradaMs: int
+    +ultimaMs: int
+    +desdeConteoMs: int?
+    +pausaMs: int?
+    +retornoMs: int?
+    +reservaFinMs: int?
+    +cuenta: bool
+    +abierta: bool
+    +cerrar(ms: int): Sesion
+    +iniciarClase(ms: int): Sesion
+    +terminarGracia(ms: int): Sesion
+    +toMap(): Map
+  }
+}
+class "Cloud Firestore" as Firestore <<SDK>>
+class "Firebase Auth" as Auth <<SDK>>
+class ServiciosSGA <<composición>> {
+  +consentimiento: ControlConsentimientoLOPDP
+  +presencia: ControlPresenciaBLE
+  +aforo: ControlCalculoAforo
+  +{static} paraSocioActual(beacons, membresias, ...): Future<ServiciosSGA>
+  +cerrar(): Future<void>
+}
+
+PantallaAforoApp ..> SgaViewModel : context.watch
+PantallaConsentimientoApp ..> SgaViewModel : context.watch
+ModalSimulacionBLE ..> EstadoModal : createState()
+EstadoModal ..> SgaViewModel : context.watch
+SgaViewModel --|> ChangeNotifier
+SgaViewModel --> ServiciosSGA
+SgaViewModel ..> ControlCalculoAforo : escucha el aforo
+SgaViewModel ..> ControlCuentaCliente : activa al socio
+SgaViewModel --> PermisosProximidad : consulta al SO
+SgaViewModel --> AdaptadorBeaconSimulado : emite señal demo
+SgaViewModel ..> Auth : inicia sesión
+ServiciosSGA --> ControlCalculoAforo
+ServiciosSGA --> ControlPresenciaBLE
+ServiciosSGA --> ControlConsentimientoLOPDP
+
+ControlCalculoAforo --> RepositorioSGA : observa conteo y configuración
+ControlCalculoAforo ..> Aforo : emite el estado calculado
+Aforo --> Configuracion
+ControlPresenciaBLE --> ControlConsentimientoLOPDP : valida autorización
+ControlPresenciaBLE --> RepositorioSGA : registra presencias
+ControlPresenciaBLE --> BufferOffline : encola eventos
+ControlConsentimientoLOPDP --> BufferOffline : decisión pendiente
+ControlConsentimientoLOPDP --> RepositorioSGA : persiste decisión
+ControlConsentimientoLOPDP ..> Consentimiento
+RepositorioSGA ..> Presencia
+RepositorioSGA ..> Sesion
+RepositorioSGA --> Firestore : snapshots() y transacciones
+
+ControlPresenciaBLE --> FuenteBeaconBLE : escucha señales
+ControlPresenciaBLE --> FuenteMembresias : consulta reservas
+ControlCuentaCliente --> FuenteEstadoMembresias : valida vigencia
+ControlCuentaCliente --> Firestore : registra activación
+AdaptadorBeaconSimulado ..|> FuenteBeaconBLE
+AdaptadorRadarIO ..|> FuenteBeaconBLE
+AdaptadorMembresiasSimulado ..|> FuenteMembresias
+AdaptadorPadronMembresias ..|> FuenteEstadoMembresias
+AdaptadorPadronMembresias --> Firestore : lee el padrón
+@enduml

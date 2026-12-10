@@ -1,0 +1,125 @@
+@startuml diagrama_web_v1
+title SGA IronBody | Clases del panel web | V1 · Sprints 0 y 1
+!pragma layout smetana
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "Vistas · views/" {
+  class VistaPanel {
+    +local: boolean
+    +ocupada: boolean
+    +acciones: object
+    +eventos(acciones)
+    +panel(rol)
+    +actualizar(datos, aforo)
+    +sesiones(sesiones, horas)
+  }
+  class VistaGerencia {
+    +reporte: object
+    +version: number
+    +pagina: number
+    +iniciar(acciones)
+    +acceso(activo)
+    +configuracion(c, recargar)
+    +historial(reportes)
+    +resultado(reporte)
+    +renderizar(pagina)
+  }
+}
+package "Controladores · controllers/" {
+  class PanelAforoAdmin <<Observer>> #DDF2FF {
+    +auth: Auth
+    +repo: RepositorioSGA
+    +vista: VistaPanel
+    +gerencia: PanelGerencia
+    +control: ControlPresenciaBLE
+    +datos: object
+    +ciclo: number
+    +detener: Function
+    +iniciar()
+    +entrar(email, clave): Promise
+    +cambiarSesion(usuario): Promise
+  }
+  class PanelGerencia {
+    +repo: RepositorioSGA
+    +vista: VistaGerencia
+    +reportes: ControlReporteriaGerencial
+    +usuario: User
+    +config: object
+    +ocupaciones: Set
+    +iniciar()
+    +acceso(usuario)
+    +actualizar(raw)
+    +recalibrar(automatica): Promise
+    +operar(seccion, accion): Promise
+  }
+}
+package "Servicios · services/" {
+  class ControlPresenciaBLE {
+    +repo: RepositorioSGA
+    +reconciliar(sesiones): Promise
+  }
+  class ControlReporteriaGerencial {
+    +repo: RepositorioSGA
+    +generar(tipo, desde, hasta, config, usuario): Promise
+  }
+  class "control_configuracion_aforo.js" as Parametros <<módulo ES>> {
+    +parametrosIniciales: object
+    +validarParametros(p)
+    +recalcularUmbral(visitas, config)
+    +simularAviso(config, porcentaje, anteriores, horas, evento)
+  }
+  class "exportar_reporte.js" as Exportacion <<módulo ES>> {
+    +archivoReporte(r, formato): Promise
+    +descargar(blob, nombre)
+  }
+}
+package "Acceso a datos · repositories/" {
+  class RepositorioSGA <<Suscripción Observer>> #DDF2FF {
+    +db: Firestore
+    +config: DocumentReference
+    +aforo: DocumentReference
+    +observar(rol, actualizar, error): Function
+    +rol(uid): Promise
+    +rango(nombre, campo, desde, hasta): Promise
+    +transicion(uid, entradaEsperada, demo): Promise
+    +guardarConfiguracion(edicion, version, usuario, opciones): Promise
+    +guardarReporte(reporte): Promise
+    +reportesGuardados(): Promise
+    +abrirReporte(id): Promise
+  }
+}
+package "Modelo · models/" {
+  class "aforo.js" as ModeloAforo <<módulo ES>> {
+    +calcularAforo(cantidad, config)
+    +franjaGuayaquil(instante)
+    +horaLocal(instante)
+  }
+  class "Aforo calculado" as AforoWeb <<objeto JS>> {
+    +cantidad: number
+    +capacidad: number
+    +porcentaje: number
+    +estado: string
+  }
+}
+class "Cloud Firestore" as Firestore <<SDK>>
+class "Firebase Auth" as Auth <<SDK>>
+
+PanelAforoAdmin -up-> VistaPanel : actualiza aforo y sesiones
+PanelAforoAdmin --> PanelGerencia : habilita para Gerencia
+PanelAforoAdmin --> ControlPresenciaBLE : reconcilia sesiones
+PanelAforoAdmin --> RepositorioSGA : observa y consulta rol
+PanelAforoAdmin ..> ModeloAforo : calcularAforo()
+ModeloAforo ..> AforoWeb : devuelve el estado
+PanelAforoAdmin ..> Auth : autentica al personal
+PanelGerencia -up-> VistaGerencia : reportes y parámetros
+PanelGerencia --> ControlReporteriaGerencial : genera reportes
+PanelGerencia --> RepositorioSGA : guarda parámetros y abre informes
+PanelGerencia ..> Parametros : recalibra y simula avisos
+PanelGerencia ..> Exportacion : prepara CSV y XLSX
+ControlReporteriaGerencial --> RepositorioSGA : consulta histórico
+ControlPresenciaBLE --> RepositorioSGA : registra transiciones
+RepositorioSGA ..> Parametros : valida cambios
+RepositorioSGA --> Firestore : onSnapshot() y transacciones
+@enduml
