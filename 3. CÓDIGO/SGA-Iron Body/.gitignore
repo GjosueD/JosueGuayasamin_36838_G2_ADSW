@@ -1,0 +1,6 @@
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+web_panel/node_modules/
+web_panel/dist/
+web_panel/config/firebase-config.js

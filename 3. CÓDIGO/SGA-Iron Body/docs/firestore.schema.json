@@ -1,0 +1,323 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Documentos de SGA IronBody por ruta",
+  "type": "object",
+  "$defs": {
+    "timestamp": {
+      "type": "object",
+      "required": [
+        "$timestamp"
+      ],
+      "properties": {
+        "$timestamp": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "configuracion/general": {
+      "type": "object",
+      "required": [
+        "capacidadMax",
+        "umbralModerado",
+        "umbralAlerta",
+        "umbralLleno",
+        "graciaClaseMin",
+        "salidaInferidaHoras"
+      ],
+      "properties": {
+        "capacidadMax": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "umbralModerado": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100
+        },
+        "umbralAlerta": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100
+        },
+        "umbralLleno": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100
+        },
+        "graciaClaseMin": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 60
+        },
+        "salidaInferidaHoras": {
+          "type": "number",
+          "minimum": 2,
+          "maximum": 6
+        }
+      },
+      "additionalProperties": false
+    },
+    "aforo_actual/area_musculacion": {
+      "type": "object",
+      "required": [
+        "cantidad",
+        "actualizadoEn",
+        "franja"
+      ],
+      "properties": {
+        "cantidad": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "actualizadoEn": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "franja": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}_\\d{2}$"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "patternProperties": {
+    "^roles/[^/]+$": {
+      "type": "object",
+      "required": [
+        "rol"
+      ],
+      "properties": {
+        "rol": {
+          "enum": [
+            "gerente",
+            "recepcionista"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "^consentimientos/[^/]+$": {
+      "type": "object",
+      "required": [
+        "estado",
+        "fechaMs",
+        "decisionId"
+      ],
+      "properties": {
+        "estado": {
+          "enum": [
+            "Otorgado",
+            "Rechazado",
+            "Revocado"
+          ]
+        },
+        "fechaMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "decisionId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "^consentimientos/[^/]+/periodos/[^/]+$": {
+      "type": "object",
+      "required": [
+        "desdeMs",
+        "hastaMs"
+      ],
+      "properties": {
+        "desdeMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hastaMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "^presencias/[^/]+:[^/]+$": {
+      "type": "object",
+      "required": [
+        "clienteId",
+        "periodo",
+        "tipo",
+        "fechaMs",
+        "rssi",
+        "diferido",
+        "resultado",
+        "reservaInicioMs",
+        "reservaFinMs",
+        "relojDemoMs",
+        "registradoEn"
+      ],
+      "properties": {
+        "clienteId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "periodo": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tipo": {
+          "enum": [
+            "entrada",
+            "salida",
+            "inferida",
+            "inicioClase",
+            "finGracia"
+          ]
+        },
+        "fechaMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rssi": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": -65,
+          "maximum": 0
+        },
+        "diferido": {
+          "type": "boolean"
+        },
+        "resultado": {
+          "enum": [
+            "aplicado",
+            "ignorado",
+            "historico"
+          ]
+        },
+        "reservaInicioMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "reservaFinMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "relojDemoMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "registradoEn": {
+          "$ref": "#/$defs/timestamp"
+        }
+      },
+      "additionalProperties": false
+    },
+    "^sesiones/[^/]+$": {
+      "type": "object",
+      "required": [
+        "estado",
+        "entradaId",
+        "entradaMs",
+        "ultimaMs",
+        "desdeConteoMs",
+        "pausaMs",
+        "retornoMs",
+        "ultimoEventoId"
+      ],
+      "properties": {
+        "estado": {
+          "enum": [
+            "musculacion",
+            "clase",
+            "cerrada"
+          ]
+        },
+        "entradaId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entradaMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ultimaMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "desdeConteoMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "pausaMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "retornoMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "ultimoEventoId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "^historial_franjas/\\d{4}-\\d{2}-\\d{2}_\\d{2}$": {
+      "type": "object",
+      "required": [
+        "cantidad",
+        "actualizadoEn"
+      ],
+      "properties": {
+        "cantidad": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "actualizadoEn": {
+          "$ref": "#/$defs/timestamp"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,121 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null; }
+    function owner(uid) { return signed() && request.auth.uid == uid; }
+    function role() {
+      return get(/databases/$(db)/documents/roles/$(request.auth.uid)).data.rol;
+    }
+    function staff() { return signed() && role() in ['recepcionista', 'gerente']; }
+    function consent(uid) { return /databases/$(db)/documents/consentimientos/$(uid); }
+    function session(uid) { return /databases/$(db)/documents/sesiones/$(uid); }
+    function area() { return /databases/$(db)/documents/aforo_actual/area_musculacion; }
+    function beforeCount(uid) {
+      return exists(session(uid)) && get(session(uid)).data.estado == 'musculacion' ? 1 : 0;
+    }
+    function afterCount(uid) {
+      return existsAfter(session(uid)) && getAfter(session(uid)).data.estado == 'musculacion' ? 1 : 0;
+    }
+    function period(uid, id) {
+      return /databases/$(db)/documents/consentimientos/$(uid)/periodos/$(id);
+    }
+    function validMs(value) { return value is int && value >= 0; }
+    match /roles/{uid} { allow get: if owner(uid); }
+    match /configuracion/general {
+      allow read: if signed();
+      allow write: if signed() && role() == 'gerente'
+        && request.resource.data.keys().hasOnly(['capacidadMax','umbralModerado','umbralAlerta','umbralLleno','graciaClaseMin','salidaInferidaHoras'])
+        && request.resource.data.capacidadMax is int && request.resource.data.capacidadMax > 0
+        && request.resource.data.umbralModerado > 0
+        && request.resource.data.umbralModerado <= request.resource.data.umbralAlerta
+        && request.resource.data.umbralAlerta < request.resource.data.umbralLleno
+        && request.resource.data.umbralLleno <= 100
+        && request.resource.data.graciaClaseMin is int
+        && request.resource.data.graciaClaseMin >= 5 && request.resource.data.graciaClaseMin <= 60
+        && request.resource.data.salidaInferidaHoras >= 2 && request.resource.data.salidaInferidaHoras <= 6;
+    }
+    match /consentimientos/{uid} {
+      allow read: if owner(uid) || staff();
+      allow create, update: if owner(uid)
+        && request.resource.data.keys().hasOnly(['estado','fechaMs','decisionId'])
+        && request.resource.data.estado in ['Otorgado','Rechazado','Revocado']
+        && validMs(request.resource.data.fechaMs) && request.resource.data.decisionId is string
+        && (request.resource.data.estado == 'Otorgado'
+            ? getAfter(period(uid,request.resource.data.decisionId)).data.hastaMs == null
+            : !existsAfter(session(uid)) || getAfter(session(uid)).data.estado == 'cerrada')
+        && (!exists(consent(uid)) || get(consent(uid)).data.estado != 'Otorgado'
+            || request.resource.data == get(consent(uid)).data
+            || getAfter(period(uid,get(consent(uid)).data.decisionId)).data.hastaMs != null);
+      match /periodos/{id} {
+        allow read: if owner(uid) || staff();
+        allow create: if owner(uid) && request.resource.data.keys().hasOnly(['desdeMs','hastaMs'])
+          && getAfter(consent(uid)).data.estado == 'Otorgado'
+          && getAfter(consent(uid)).data.decisionId == id
+          && request.resource.data.desdeMs == getAfter(consent(uid)).data.fechaMs
+          && request.resource.data.hastaMs == null;
+        allow update: if owner(uid) && resource.data.hastaMs == null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hastaMs'])
+          && request.resource.data.hastaMs == getAfter(consent(uid)).data.fechaMs
+          && getAfter(consent(uid)).data.decisionId != id;
+      }
+    }
+    match /sesiones/{uid} {
+      function cambioAuditado(d) {
+        let path = /databases/$(db)/documents/presencias/$(d.ultimoEventoId);
+        let evento = getAfter(path).data;
+        return !exists(path) && evento.clienteId == uid && evento.resultado == 'aplicado'
+          && evento.diferido == false && evento.fechaMs == d.ultimaMs;
+      }
+      allow read: if owner(uid) || staff();
+      allow create, update: if (owner(uid) || staff())
+        && request.resource.data.keys().hasOnly(['estado','entradaMs','desdeConteoMs','pausaMs','retornoMs','ultimaMs','entradaId','ultimoEventoId'])
+        && request.resource.data.estado in ['musculacion','clase','cerrada']
+        && request.resource.data.entradaId is string
+        && (request.resource.data.estado == 'musculacion' ? validMs(request.resource.data.desdeConteoMs) : request.resource.data.desdeConteoMs == null)
+        && (request.resource.data.estado != 'clase' || validMs(request.resource.data.retornoMs))
+        && (request.resource.data.ultimoEventoId == null
+            ? request.resource.data.estado == 'cerrada' && getAfter(consent(uid)).data.estado != 'Otorgado'
+            : cambioAuditado(request.resource.data))
+        && validMs(request.resource.data.entradaMs) && validMs(request.resource.data.ultimaMs)
+        && request.resource.data.ultimaMs >= request.resource.data.entradaMs
+        && (request.resource.data.estado == 'cerrada' || getAfter(consent(uid)).data.estado == 'Otorgado')
+        && getAfter(area()).data.cantidad - get(area()).data.cantidad == afterCount(uid) - beforeCount(uid);
+    }
+    match /presencias/{id} {
+      function mine() { return signed() && id.split(':')[0] == request.auth.uid; }
+      function authorizedAtCapture(d) {
+        let p = get(period(d.clienteId,d.periodo)).data;
+        return p.desdeMs <= d.fechaMs && (p.hastaMs == null || d.fechaMs < p.hastaMs);
+      }
+      allow get: if mine() || staff();
+      allow list: if staff() || owner(resource.data.clienteId);
+      allow create: if (mine() || staff()) && id.split(':')[0] == request.resource.data.clienteId
+        && request.resource.data.keys().hasOnly(['clienteId','periodo','tipo','fechaMs','rssi','diferido','resultado','relojDemoMs','reservaInicioMs','reservaFinMs','registradoEn'])
+        && validMs(request.resource.data.fechaMs) && request.resource.data.registradoEn == request.time
+        && request.resource.data.diferido is bool
+        && request.resource.data.resultado in ['aplicado','ignorado','historico']
+        && ((request.resource.data.tipo in ['entrada','salida'] && request.resource.data.rssi is int
+             && request.resource.data.rssi >= -65 && request.resource.data.rssi <= 0)
+            || (request.resource.data.tipo in ['inferida','inicioClase','finGracia'] && request.resource.data.rssi == null))
+        && authorizedAtCapture(request.resource.data)
+        && (request.resource.data.diferido || get(consent(request.resource.data.clienteId)).data.estado == 'Otorgado');
+    }
+    match /aforo_actual/area_musculacion {
+      allow read: if signed();
+      allow update: if signed() && request.resource.data.keys().hasOnly(['cantidad','actualizadoEn','franja'])
+        && request.resource.data.cantidad is int && request.resource.data.cantidad >= 0
+        && request.resource.data.actualizadoEn == request.time
+        && request.resource.data.franja.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}')
+        && getAfter(/databases/$(db)/documents/historial_franjas/$(request.resource.data.franja)).data.actualizadoEn == request.time
+        && (request.resource.data.cantidad - resource.data.cantidad in [-1,1])
+        && (request.resource.data.cantidad - resource.data.cantidad == afterCount(request.auth.uid) - beforeCount(request.auth.uid) || staff());
+    }
+    match /historial_franjas/{franja} {
+      allow read: if signed();
+      allow create, update: if signed() && request.resource.data.keys().hasOnly(['cantidad','actualizadoEn'])
+        && request.resource.data.actualizadoEn == request.time
+        && getAfter(area()).data.actualizadoEn == request.time && getAfter(area()).data.franja == franja
+        && getAfter(area()).data.cantidad == request.resource.data.cantidad;
+    }
+  }
+}

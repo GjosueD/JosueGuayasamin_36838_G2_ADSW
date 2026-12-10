@@ -1,0 +1,30 @@
+{
+  "configuracion/general": {
+    "capacidadMax": 180, "umbralModerado": 60, "umbralAlerta": 80,
+    "umbralLleno": 100, "graciaClaseMin": 30, "salidaInferidaHoras": 3
+  },
+  "aforo_actual/area_musculacion": {
+    "cantidad": 0, "actualizadoEn": null, "franja": null
+  },
+  "roles/{uidPersonal}": { "rol": "recepcionista" },
+  "consentimientos/{clienteId}": {
+    "estado": "Otorgado", "fechaMs": 1796821200000, "decisionId": "decisionA"
+  },
+  "consentimientos/{clienteId}/periodos/decisionA": {
+    "desdeMs": 1796821200000, "hastaMs": null
+  },
+  "presencias/{clienteId}:eventoA": {
+    "clienteId": "{clienteId}", "periodo": "decisionA", "tipo": "entrada",
+    "fechaMs": 1796821260000, "rssi": -65, "diferido": false,
+    "resultado": "aplicado", "relojDemoMs": null, "reservaInicioMs": null, "reservaFinMs": null,
+    "registradoEn": { "$timestamp": "2026-12-09T13:01:00Z" }
+  },
+  "sesiones/{clienteId}": {
+    "estado": "musculacion", "entradaMs": 1796821260000,
+    "desdeConteoMs": 1796821260000, "pausaMs": null, "retornoMs": null,
+    "ultimaMs": 1796821260000, "entradaId": "{clienteId}:eventoA", "ultimoEventoId": "{clienteId}:eventoA"
+  },
+  "historial_franjas/2026-12-09_08": {
+    "cantidad": 1, "actualizadoEn": { "$timestamp": "2026-12-09T13:01:00Z" }
+  }
+}

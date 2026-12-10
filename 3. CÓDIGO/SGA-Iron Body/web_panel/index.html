@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101010">
+  <title>Panel de aforo · Iron Body Gym</title>
+</head>
+<body>
+  <main id="acceso" class="entrada">
+    <section class="tarjeta entrada-form">
+      <div class="marca text-center">IRON <span>BODY</span></div>
+      <h1 class="h3 text-center mt-3">Panel Administrativo</h1>
+      <p class="text-secondary text-center mb-4">Accede con tu correo y contraseña.</p>
+      <form id="form-acceso">
+        <label class="form-label" for="correo">Correo</label>
+        <input class="form-control mb-3" id="correo" type="email" required autocomplete="username" placeholder="nombre@ejemplo.com">
+        <label class="form-label" for="clave">Contraseña</label>
+        <input class="form-control mb-4" id="clave" type="password" required autocomplete="current-password">
+        <button id="entrar" class="btn btn-oro w-100" disabled>Iniciar sesión</button>
+      </form>
+      <p id="error-acceso" class="feedback mt-3" role="status"></p>
+      <div id="cuentas-demo" class="d-flex gap-2 flex-wrap mt-2" hidden>
+        <button class="btn btn-sm btn-outline-secondary" type="button" data-demo="recepcion">Demo Recepción</button>
+        <button class="btn btn-sm btn-outline-secondary" type="button" data-demo="gerencia">Demo Gerencia</button>
+      </div>
+    </section>
+  </main>
+  <div id="panel" hidden>
+    <header class="barra">
+      <div class="container-xl py-3 d-flex justify-content-between align-items-center gap-3">
+        <div class="marca">IRON <span>BODY</span></div>
+        <button class="btn btn-sm btn-outline-light" id="salir" type="button">Cerrar sesión</button>
+      </div>
+    </header>
+    <main class="container-xl py-4 py-lg-5">
+      <div class="d-flex flex-wrap gap-3 align-items-start justify-content-between mb-4">
+        <div>
+          <p class="text-secondary mb-1" id="rol"></p>
+          <h1 class="display-6 fw-bold mb-1">Aforo de musculación</h1>
+          <p class="text-secondary mb-0" id="actualizado" aria-live="polite">Esperando datos de Firestore</p>
+        </div>
+        <button class="btn btn-oro" id="reconciliar" type="button" disabled>Reconciliar sesiones</button>
+      </div>
+      <p id="feedback" class="feedback" role="status"></p>
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3"><section class="tarjeta metric"><h2>Ocupación actual</h2><p id="aforo" aria-live="polite">—</p><span id="porcentaje" class="text-secondary"></span></section></div>
+        <div class="col-6 col-lg-3"><section class="tarjeta metric"><h2>Semáforo</h2><p id="estado">—</p></section></div>
+        <div class="col-6 col-lg-3"><section class="tarjeta metric"><h2>En clase o gracia</h2><p id="clases">—</p></section></div>
+        <div class="col-6 col-lg-3"><section class="tarjeta metric"><h2>Rechazado o revocado</h2><p id="excluidos">—</p><small class="text-secondary">Decisiones de consentimiento</small></section></div>
+      </div>
+      <div class="row g-3 mb-4">
+        <div class="col-lg-7"><section class="tarjeta h-100">
+          <h2 class="h5">Historial por hora</h2>
+          <div id="historial" class="grafico" aria-label="Historial de aforo por hora"></div>
+        </section></div>
+        <div class="col-lg-5"><section class="tarjeta h-100">
+          <h2 class="h5">Actividad reciente</h2>
+          <ul class="list-unstyled mb-0" id="auditoria"></ul>
+        </section></div>
+      </div>
+      <section class="tarjeta">
+        <h2 class="h5">Sesiones activas en musculación</h2>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead><tr><th scope="col">Socio</th><th scope="col">Ingreso</th><th scope="col">Cuenta desde</th><th id="accion-col" scope="col">Acción</th></tr></thead>
+            <tbody id="sesiones"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

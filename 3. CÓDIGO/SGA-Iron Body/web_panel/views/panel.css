@@ -1,0 +1,40 @@
+:root {
+  color-scheme: dark;
+  --bs-body-bg: #111;
+  --bs-body-color: #f5f3ee;
+  --bs-secondary-color: #b3afaa;
+  --bs-border-color: #393631;
+  --oro: #ffc12e;
+}
+body {min-height: 100vh; background: radial-gradient(ellipse 760px 460px at 40% 0%, #302411 0%, #161411 48%, #101010 100%); }
+[hidden] {display: none !important;}
+.entrada {min-height: 100vh; display: grid; place-items: center; padding: 1.25rem;}
+.entrada-form {width: min(100%, 460px); padding: clamp(1.25rem, 5vw, 2.25rem) !important;}
+.tarjeta {border: 1px solid var(--bs-border-color); background: #191919; border-radius: 1rem; padding: 1.25rem;}
+.marca {font-weight: 900; font-size: 1.3rem; letter-spacing: .19em; white-space: nowrap;}
+.marca span {color: var(--oro);}
+.barra {background: #151515; border-bottom: 1px solid #312d27;}
+.text-secondary {color: var(--bs-secondary-color) !important;}
+.btn-oro {background: linear-gradient(180deg, #ffd849, #ffa820); color: #15100a; font-weight: 800; border: 0; border-radius: .65rem; min-height: 44px; padding-inline: 1rem;}
+.btn-oro:hover, .btn-oro:focus-visible {background: #ffd85a; color: #17100a;}
+.btn-oro:disabled {background: #56482a; color: #f5e4bd;}
+.form-control {background-color: #232323; border-radius: .65rem; min-height: 45px;}
+.form-control:focus {border-color: var(--oro); box-shadow: 0 0 0 .18rem #ffc12e38;}
+.metric {height: 100%;}
+.metric h2 {font-size: .85rem; color: var(--bs-secondary-color); margin: 0 0 .5rem;}
+.metric p {font-size: clamp(1.3rem, 3vw, 2rem); font-weight: 800; margin: 0; line-height: 1.2;}
+.estado-libre {color: #2ad490;}
+.estado-moderado {color: #ffd24a;}
+.estado-lleno {color: #ff7377;}
+.feedback:empty {display:none;}
+.feedback {color: var(--oro);}
+.feedback.error {color: #ff9393;}
+.grafico {display:flex; align-items:flex-end; gap: .55rem; min-height: 126px; padding: .25rem 0;}
+.columna-hora {flex: 1; min-width: 0; text-align: center;}
+.barra-hora {background: linear-gradient(180deg,#ffd548,#f4a320); border-radius: .4rem .4rem .12rem .12rem; min-height: 4px; margin: .25rem auto; max-width: 72px;}
+.hora {font-size: .77rem; color: var(--bs-secondary-color);}
+.table {--bs-table-bg: transparent;}
+#sesiones td:first-child {overflow-wrap: anywhere;}
+.actividad {border-bottom: 1px solid var(--bs-border-color); padding-block: .5rem;}
+.actividad:last-child {border: 0; padding-bottom: 0;}
+.actividad small {color: var(--bs-secondary-color);}

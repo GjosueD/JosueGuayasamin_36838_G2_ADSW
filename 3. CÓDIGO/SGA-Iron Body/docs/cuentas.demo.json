@@ -1,0 +1,6 @@
+[
+  {"email":"general@ironbody.test","rol":"socio","nombre":"Ana · Musculación"},
+  {"email":"clase@ironbody.test","rol":"socio","nombre":"Luis · Clase particular"},
+  {"email":"recepcion@ironbody.test","rol":"recepcionista","nombre":"Recepción"},
+  {"email":"gerencia@ironbody.test","rol":"gerente","nombre":"Gerencia"}
+]
